@@ -15,7 +15,7 @@
                     <th>Name</th>
                     <th>Owner</th>
                     <th>Duration</th>
-                    <th>Fee</th>
+                    <th>Fee (NPR)</th>
                     <th>Difficulty</th>
                     <th>Active</th>
                     <th>Actions</th>
@@ -28,7 +28,7 @@
                         <td>{{ $course->name }}</td>
                         <td>{{ $course->user->name }}</td>
                         <td>{{ $course->duration }} weeks</td>
-                        <td>&pound;{{ number_format((float) $course->fee, 2) }}</td>
+                        <td>NPR {{ number_format((float) $course->fee, 2) }}</td>
                         <td>{{ $course->difficulty }}</td>
                         <td>{{ $course->is_active ? 'Yes' : 'No' }}</td>
                         <td>

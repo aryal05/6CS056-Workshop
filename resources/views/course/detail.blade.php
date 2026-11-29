@@ -12,8 +12,8 @@
         <dd>{{ $course->description ?: 'Not provided' }}</dd>
         <dt>Duration</dt>
         <dd>{{ $course->duration }} weeks</dd>
-        <dt>Fee</dt>
-        <dd>&pound;{{ number_format((float) $course->fee, 2) }}</dd>
+        <dt>Fee (NPR)</dt>
+        <dd>NPR {{ number_format((float) $course->fee, 2) }}</dd>
         <dt>Difficulty</dt>
         <dd>{{ $course->difficulty }}</dd>
         <dt>Active</dt>

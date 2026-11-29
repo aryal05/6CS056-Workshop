@@ -14,7 +14,7 @@
 />
 <x-form-input
     name="fee"
-    label="Fee"
+    label="Fee (NPR)"
     type="number"
     min="0"
     step="0.01"

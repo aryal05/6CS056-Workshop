@@ -24,7 +24,11 @@ class CourseControllerTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('courses.index'));
 
-        $response->assertOk()->assertSee('Owned Course')->assertDontSee('Another Course');
+        $response
+            ->assertOk()
+            ->assertSee('Owned Course')
+            ->assertSee('Fee (NPR)')
+            ->assertDontSee('Another Course');
     }
 
     public function test_admin_sees_courses_from_every_user(): void
@@ -42,7 +46,12 @@ class CourseControllerTest extends TestCase
     {
         $response = $this->actingAs(User::factory()->create())->get(route('courses.create'));
 
-        $response->assertOk()->assertSee('Create Course')->assertSee('Difficulty')->assertSee('Active');
+        $response
+            ->assertOk()
+            ->assertSee('Create Course')
+            ->assertSee('Fee (NPR)')
+            ->assertSee('Difficulty')
+            ->assertSee('Active');
     }
 
     public function test_valid_payload_creates_course_for_authenticated_user(): void
@@ -98,7 +107,12 @@ class CourseControllerTest extends TestCase
         $user = User::factory()->create();
         $course = Course::factory()->for($user)->create(['name' => 'Owned Course']);
 
-        $this->actingAs($user)->get(route('courses.show', $course))->assertOk()->assertSee('Owned Course');
+        $this->actingAs($user)
+            ->get(route('courses.show', $course))
+            ->assertOk()
+            ->assertSee('Owned Course')
+            ->assertSee('Fee (NPR)')
+            ->assertSee('NPR '.number_format((float) $course->fee, 2));
         $this->get(route('courses.edit', $course))->assertOk()->assertSee('Owned Course');
 
         $this->put(route('courses.update', $course), [
