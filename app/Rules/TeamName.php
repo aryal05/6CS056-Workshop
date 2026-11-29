@@ -132,7 +132,6 @@ class TeamName implements ValidationRule
                 'contact',
                 'contributing',
                 'cookbook',
-                'copilot',
                 'coupons',
                 'customer',
                 'customer-stories',
