@@ -13,6 +13,12 @@ return new class extends Migration
     {
         Schema::create('courses', function (Blueprint $table) {
             $table->id();
+            $table->string('name');
+            $table->text('description')->nullable();
+            $table->unsignedInteger('duration');
+            $table->decimal('fee', 10, 2);
+            $table->string('difficulty');
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
     }
