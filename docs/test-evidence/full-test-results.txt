@@ -3,7 +3,9 @@ PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
 Runtime:       PHP 8.3.6
 Configuration: /home/rajat/6CS056/Workshop3/WorkShop4/phpunit.xml
 
-Time: 00:01.233, Memory: 54.50 MB
+........................................                          40 / 40 (100%)
+
+Time: 00:00.928, Memory: 54.50 MB
 
 App Service Provider (Tests\Feature\Providers\AppServiceProvider)
  ✔ Manage course gate allows owner
@@ -57,5 +59,4 @@ Student Controller (Tests\Feature\Http\Controllers\StudentController)
  ✔ Unauthenticated request redirects to login
  ✔ Students are shared between registered users
 
-OK (40 tests, 170 assertions)
-{"tool":"phpunit","result":"passed","tests":40,"passed":40,"assertions":170,"duration_ms":1234}
+OK (40 tests, 175 assertions)
