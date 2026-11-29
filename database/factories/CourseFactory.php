@@ -22,6 +22,7 @@ class CourseFactory extends Factory
             'description' => fake()->paragraph(),
             'duration' => fake()->numberBetween(1, 52),
             'fee' => fake()->randomFloat(2, 0, 10000),
+            'currency' => 'NPR',
             'difficulty' => fake()->randomElement(['Easy', 'Medium', 'Hard']),
             'is_active' => fake()->boolean(),
         ];

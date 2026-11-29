@@ -28,7 +28,7 @@
                         <td>{{ $course->name }}</td>
                         <td>{{ $course->user->name }}</td>
                         <td>{{ $course->duration }} weeks</td>
-                        <td>NPR {{ number_format((float) $course->fee, 2) }}</td>
+                        <td>{{ $course->currency }} {{ number_format((float) $course->fee, 2) }}</td>
                         <td>{{ $course->difficulty }}</td>
                         <td>{{ $course->is_active ? 'Yes' : 'No' }}</td>
                         <td>

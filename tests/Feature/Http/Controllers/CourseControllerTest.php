@@ -64,7 +64,11 @@ class CourseControllerTest extends TestCase
         $response
             ->assertRedirectToRoute('courses.index')
             ->assertSessionHas('success', 'Course Database Design created successfully!');
-        $this->assertDatabaseHas('courses', [...$payload, 'user_id' => $user->id]);
+        $this->assertDatabaseHas('courses', [
+            ...$payload,
+            'currency' => 'NPR',
+            'user_id' => $user->id,
+        ]);
     }
 
     public function test_browser_supplied_owner_id_cannot_change_course_owner(): void
@@ -75,10 +79,16 @@ class CourseControllerTest extends TestCase
         $this->actingAs($user)->post(route('courses.store'), [
             ...$this->validPayload(),
             'user_id' => $otherUser->id,
+            'currency' => 'GBP',
         ]);
 
-        $this->assertDatabaseHas('courses', ['name' => 'Database Design', 'user_id' => $user->id]);
+        $this->assertDatabaseHas('courses', [
+            'name' => 'Database Design',
+            'user_id' => $user->id,
+            'currency' => 'NPR',
+        ]);
         $this->assertDatabaseMissing('courses', ['name' => 'Database Design', 'user_id' => $otherUser->id]);
+        $this->assertDatabaseMissing('courses', ['name' => 'Database Design', 'currency' => 'GBP']);
     }
 
     public function test_empty_payload_returns_required_errors_without_creating_course(): void
