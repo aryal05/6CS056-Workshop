@@ -1,0 +1,61 @@
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.6
+Configuration: /home/rajat/6CS056/Workshop3/WorkShop4/phpunit.xml
+
+Time: 00:01.233, Memory: 54.50 MB
+
+App Service Provider (Tests\Feature\Providers\AppServiceProvider)
+ ✔ Manage course gate allows owner
+ ✔ Manage course gate denies other regular user
+ ✔ Manage course gate allows admin for any course
+
+Auth Controller (Tests\Feature\Http\Controllers\AuthController)
+ ✔ Guest can render login and registration forms
+ ✔ Valid registration creates and authenticates standard user
+ ✔ Registration rejects missing fields
+ ✔ Registration rejects duplicate email
+ ✔ Registration rejects invalid email and mismatched password
+ ✔ Registration cannot assign admin role from request
+ ✔ Valid credentials authenticate user and regenerate session
+ ✔ Invalid credentials return generic error without authentication
+ ✔ Logout ends session and protected routes become inaccessible
+ ✔ Authenticated user cannot open guest pages
+
+Course Controller (Tests\Feature\Http\Controllers\CourseController)
+ ✔ Unauthenticated request redirects to login
+ ✔ Regular user sees only their courses
+ ✔ Admin sees courses from every user
+ ✔ Create renders the shared course form
+ ✔ Valid payload creates course for authenticated user
+ ✔ Browser supplied owner id cannot change course owner
+ ✔ Empty payload returns required errors without creating course
+ ✔ Owner can view edit update and delete their course
+ ✔ Regular user cannot manage another users course
+ ✔ Admin can manage another users course
+ ✔ Missing course returns not found
+ ✔ Index escapes course supplied html
+
+Example (Tests\Feature\Example)
+ ✔ The application returns a successful response
+
+Example (Tests\Unit\Example)
+ ✔ That true is true
+
+Student Controller (Tests\Feature\Http\Controllers\StudentController)
+ ✔ Index renders students with shared navigation and footer
+ ✔ Create renders the shared student form
+ ✔ Valid payload creates student and redirects to list
+ ✔ Empty payload returns required field errors without creating student
+ ✔ Duplicate email returns validation error without creating student
+ ✔ Show renders student details and calculated age
+ ✔ Edit renders existing student values
+ ✔ Valid payload updates student while retaining same email
+ ✔ Destroy deletes student and redirects to list
+ ✔ Missing student returns not found
+ ✔ Index escapes student supplied html
+ ✔ Unauthenticated request redirects to login
+ ✔ Students are shared between registered users
+
+OK (40 tests, 170 assertions)
+{"tool":"phpunit","result":"passed","tests":40,"passed":40,"assertions":170,"duration_ms":1234}

@@ -6,6 +6,8 @@
         <dd>{{ $course->id }}</dd>
         <dt>Name</dt>
         <dd>{{ $course->name }}</dd>
+        <dt>Owner</dt>
+        <dd>{{ $course->user->name }}</dd>
         <dt>Description</dt>
         <dd>{{ $course->description ?: 'Not provided' }}</dd>
         <dt>Duration</dt>

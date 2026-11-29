@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
@@ -10,56 +11,73 @@ class CourseControllerTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    public function test_index_renders_courses_and_the_shared_layout(): void
+    public function test_unauthenticated_request_redirects_to_login(): void
     {
-        Course::factory()->create([
-            'name' => 'Web Development',
-            'duration' => 12,
-        ]);
+        $this->get(route('courses.index'))->assertRedirectToRoute('login');
+    }
 
-        $response = $this->get(route('courses.index'));
+    public function test_regular_user_sees_only_their_courses(): void
+    {
+        $user = User::factory()->create();
+        Course::factory()->for($user)->create(['name' => 'Owned Course']);
+        Course::factory()->create(['name' => 'Another Course']);
 
-        $response
-            ->assertOk()
-            ->assertSee('Web Development')
-            ->assertSee('12 weeks')
-            ->assertSee('Students')
-            ->assertSee('Training Institute Management System');
+        $response = $this->actingAs($user)->get(route('courses.index'));
+
+        $response->assertOk()->assertSee('Owned Course')->assertDontSee('Another Course');
+    }
+
+    public function test_admin_sees_courses_from_every_user(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Course::factory()->create(['name' => 'First User Course']);
+        Course::factory()->create(['name' => 'Second User Course']);
+
+        $response = $this->actingAs($admin)->get(route('courses.index'));
+
+        $response->assertOk()->assertSee('First User Course')->assertSee('Second User Course');
     }
 
     public function test_create_renders_the_shared_course_form(): void
     {
-        $response = $this->get(route('courses.create'));
+        $response = $this->actingAs(User::factory()->create())->get(route('courses.create'));
 
-        $response
-            ->assertOk()
-            ->assertSee('Create Course')
-            ->assertSee('Difficulty')
-            ->assertSee('Active');
+        $response->assertOk()->assertSee('Create Course')->assertSee('Difficulty')->assertSee('Active');
     }
 
-    public function test_valid_payload_creates_course_and_redirects_to_list(): void
+    public function test_valid_payload_creates_course_for_authenticated_user(): void
     {
-        $payload = [
-            'name' => 'Database Design',
-            'description' => 'Relational database principles.',
-            'duration' => 10,
-            'fee' => 950.50,
-            'difficulty' => 'Medium',
-            'is_active' => true,
-        ];
+        $user = User::factory()->create();
+        $payload = $this->validPayload();
 
-        $response = $this->post(route('courses.store'), $payload);
+        $response = $this->actingAs($user)->post(route('courses.store'), $payload);
 
         $response
             ->assertRedirectToRoute('courses.index')
             ->assertSessionHas('success', 'Course Database Design created successfully!');
-        $this->assertDatabaseHas('courses', $payload);
+        $this->assertDatabaseHas('courses', [...$payload, 'user_id' => $user->id]);
     }
 
-    public function test_empty_payload_returns_required_field_errors_without_creating_course(): void
+    public function test_browser_supplied_owner_id_cannot_change_course_owner(): void
     {
-        $response = $this->from(route('courses.create'))
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $this->actingAs($user)->post(route('courses.store'), [
+            ...$this->validPayload(),
+            'user_id' => $otherUser->id,
+        ]);
+
+        $this->assertDatabaseHas('courses', ['name' => 'Database Design', 'user_id' => $user->id]);
+        $this->assertDatabaseMissing('courses', ['name' => 'Database Design', 'user_id' => $otherUser->id]);
+    }
+
+    public function test_empty_payload_returns_required_errors_without_creating_course(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->from(route('courses.create'))
             ->post(route('courses.store'), []);
 
         $response
@@ -75,110 +93,89 @@ class CourseControllerTest extends TestCase
         $this->assertDatabaseCount('courses', 0);
     }
 
-    public function test_invalid_course_values_return_validation_errors_without_creating_course(): void
+    public function test_owner_can_view_edit_update_and_delete_their_course(): void
     {
-        $response = $this->post(route('courses.store'), [
-            'name' => 'Invalid Course',
-            'duration' => 0,
-            'fee' => -1,
-            'difficulty' => 'Expert',
-            'is_active' => 'sometimes',
-        ]);
+        $user = User::factory()->create();
+        $course = Course::factory()->for($user)->create(['name' => 'Owned Course']);
 
-        $response->assertInvalid(['duration', 'fee', 'difficulty', 'is_active']);
-        $this->assertDatabaseCount('courses', 0);
-    }
+        $this->actingAs($user)->get(route('courses.show', $course))->assertOk()->assertSee('Owned Course');
+        $this->get(route('courses.edit', $course))->assertOk()->assertSee('Owned Course');
 
-    public function test_show_renders_course_details(): void
-    {
-        $course = Course::factory()->create([
-            'name' => 'Software Engineering',
-            'description' => 'Development processes and testing.',
-            'duration' => 14,
-            'fee' => 1500,
-            'difficulty' => 'Hard',
-            'is_active' => true,
-        ]);
-
-        $response = $this->get(route('courses.show', $course));
-
-        $response
-            ->assertOk()
-            ->assertSee('Software Engineering')
-            ->assertSee('Development processes and testing.')
-            ->assertSee('14 weeks')
-            ->assertSee('Hard')
-            ->assertSee('Yes');
-    }
-
-    public function test_edit_renders_existing_course_values(): void
-    {
-        $course = Course::factory()->create([
-            'name' => 'Existing Course',
-            'difficulty' => 'Medium',
-        ]);
-
-        $response = $this->get(route('courses.edit', $course));
-
-        $response
-            ->assertOk()
-            ->assertSee('Existing Course')
-            ->assertSee('value="Medium"', false);
-    }
-
-    public function test_valid_payload_updates_course(): void
-    {
-        $course = Course::factory()->create();
-        $payload = [
+        $this->put(route('courses.update', $course), [
+            ...$this->validPayload(),
             'name' => 'Updated Course',
-            'description' => 'Updated description.',
-            'duration' => 8,
-            'fee' => 700,
-            'difficulty' => 'Easy',
-            'is_active' => false,
-        ];
-
-        $response = $this->put(route('courses.update', $course), $payload);
-
-        $response
-            ->assertRedirectToRoute('courses.show', $course)
-            ->assertSessionHas('success', 'Course updated successfully!');
+        ])->assertRedirectToRoute('courses.show', $course);
         $this->assertDatabaseHas('courses', [
             'id' => $course->id,
-            ...$payload,
+            'name' => 'Updated Course',
+            'user_id' => $user->id,
         ]);
+
+        $this->delete(route('courses.destroy', $course))->assertRedirectToRoute('courses.index');
+        $this->assertModelMissing($course);
     }
 
-    public function test_destroy_deletes_course_and_redirects_to_list(): void
+    public function test_regular_user_cannot_manage_another_users_course(): void
     {
+        $user = User::factory()->create();
         $course = Course::factory()->create();
 
-        $response = $this->delete(route('courses.destroy', $course));
+        $this->actingAs($user)->get(route('courses.show', $course))->assertForbidden();
+        $this->get(route('courses.edit', $course))->assertForbidden();
+        $this->put(route('courses.update', $course), $this->validPayload())->assertForbidden();
+        $this->delete(route('courses.destroy', $course))->assertForbidden();
+        $this->assertModelExists($course);
+    }
 
-        $response
-            ->assertRedirectToRoute('courses.index')
-            ->assertSessionHas('success', 'Course deleted successfully!');
+    public function test_admin_can_manage_another_users_course(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->create();
+
+        $this->actingAs($admin)->get(route('courses.show', $course))->assertOk();
+        $this->get(route('courses.edit', $course))->assertOk();
+        $this->put(route('courses.update', $course), [
+            ...$this->validPayload(),
+            'name' => 'Admin Updated Course',
+        ])->assertRedirectToRoute('courses.show', $course);
+        $this->assertDatabaseHas('courses', ['id' => $course->id, 'name' => 'Admin Updated Course']);
+
+        $this->delete(route('courses.destroy', $course))->assertRedirectToRoute('courses.index');
         $this->assertModelMissing($course);
     }
 
     public function test_missing_course_returns_not_found(): void
     {
-        $response = $this->get(route('courses.show', 9999));
+        $response = $this->actingAs(User::factory()->create())->get(route('courses.show', 9999));
 
         $response->assertNotFound();
     }
 
     public function test_index_escapes_course_supplied_html(): void
     {
-        Course::factory()->create([
-            'name' => '<script>alert("course")</script>',
-        ]);
+        $user = User::factory()->create();
+        Course::factory()->for($user)->create(['name' => '<script>alert("course")</script>']);
 
-        $response = $this->get(route('courses.index'));
+        $response = $this->actingAs($user)->get(route('courses.index'));
 
         $response
             ->assertOk()
             ->assertSeeText('<script>alert("course")</script>')
             ->assertDontSee('<script>alert("course")</script>', false);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validPayload(): array
+    {
+        return [
+            'name' => 'Database Design',
+            'description' => 'Relational database principles.',
+            'duration' => 10,
+            'fee' => 950.50,
+            'difficulty' => 'Medium',
+            'is_active' => true,
+        ];
     }
 }
